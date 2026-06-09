@@ -1,0 +1,108 @@
+import { useParams, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
+import { ScoreHeader } from '@/components/analysis/ScoreHeader'
+import { QuickStatsGrid } from '@/components/analysis/QuickStatsGrid'
+import { SignalBreakdown } from '@/components/analysis/SignalBreakdown'
+import { FileDropzone } from '@/components/analysis/FileDropzone'
+import { Recommendation } from '@/components/analysis/Recommendation'
+import { SimilarRoles } from '@/components/analysis/SimilarRoles'
+import { AnalysisActions } from '@/components/analysis/AnalysisActions'
+import { Confetti } from '@/components/ui/Confetti'
+import { SkeletonCard } from '@/components/ui/Skeleton'
+import { Footer } from '@/components/layout/Footer'
+import { useJob } from '@/hooks/useJob'
+import { mockScoreLow } from '@/data/mockData'
+
+export default function AnalysisPage() {
+  const { jobId } = useParams<{ jobId: string }>()
+  const navigate = useNavigate()
+
+  // For the demo route, always show mock data immediately
+  const isDemo = jobId === 'demo' || jobId === 'demo-upload'
+  const { data: fetched, isLoading } = useJob(isDemo ? undefined : jobId)
+  const result = isDemo ? mockScoreLow : fetched
+
+  if (isLoading && !result) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6">
+        <SkeletonCard />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
+        <SkeletonCard />
+      </div>
+    )
+  }
+
+  if (!result) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 text-center space-y-4">
+        <p className="font-display font-semibold text-xl text-text-primary">Analysis not found</p>
+        <button onClick={() => navigate('/')} className="btn-outline">Go Home</button>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <Confetti trigger={result.score >= 80} />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16">
+        {/* Back + actions bar */}
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 text-sm font-body text-text-muted hover:text-text-primary transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 text-sm font-body text-text-muted hover:text-accent transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Score another
+          </button>
+        </div>
+
+        <div className="space-y-8">
+          {/* Score hero */}
+          <ScoreHeader result={result} />
+
+          {/* Quick stats */}
+          <QuickStatsGrid stats={result.quickStats} />
+
+          {/* Signal breakdown */}
+          <SignalBreakdown signals={result.signals} />
+
+          {/* File dropzone (Riya's feature) */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="glass-card p-6"
+          >
+            <FileDropzone label="Upload your résumé or job description to cross-reference" />
+          </motion.div>
+
+          {/* Recommendation */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+            <Recommendation band={result.band} verdict={result.verdict} redFlags={result.redFlags} />
+          </motion.div>
+
+          {/* Actions */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+            <AnalysisActions jobId={jobId ?? 'demo'} />
+          </motion.div>
+
+          {/* Similar roles */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
+            <SimilarRoles roles={result.similar} />
+          </motion.div>
+        </div>
+      </div>
+      <Footer />
+    </>
+  )
+}
