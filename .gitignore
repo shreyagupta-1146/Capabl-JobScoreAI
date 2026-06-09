@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+.eggs/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Uploads / encrypted files
+jobscore-backend/uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+.coverage
+htmlcov/
+
+# Alembic (keep migrations, ignore cache)
+migrations/__pycache__/
+
+# Compiled model artifacts
+jobscore-backend/app/services/scoring/artifacts/*.joblib
