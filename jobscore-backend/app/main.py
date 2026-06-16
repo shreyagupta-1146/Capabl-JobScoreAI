@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from app.config import get_settings
 from app.core.logging import setup_logging, logger
 from app.api.routes import score, history, upload, auth, export
+from app.api.routes import ai as ai_routes
 
 
 @asynccontextmanager
@@ -41,6 +42,7 @@ app.include_router(history.router)
 app.include_router(upload.router)
 app.include_router(auth.router)
 app.include_router(export.router)
+app.include_router(ai_routes.router)
 
 
 @app.get("/api/health", tags=["meta"])

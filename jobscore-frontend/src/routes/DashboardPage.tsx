@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Plus, RefreshCw } from 'lucide-react'
@@ -10,16 +10,28 @@ import { EmptyState } from '@/components/dashboard/EmptyState'
 import { ExportCsvButton } from '@/components/dashboard/ExportCsvButton'
 import { Footer } from '@/components/layout/Footer'
 import { useHistory, type HistoryFilters } from '@/hooks/useHistory'
-import { mockDashboardStats } from '@/data/mockData'
 import { formatDate } from '@/lib/format'
+import { queryClient } from '@/lib/queryClient'
 
 export default function DashboardPage() {
   const [filters, setFilters] = useState<HistoryFilters>({})
   const { data, isLoading } = useHistory(filters)
 
-  const stats = mockDashboardStats
   const analyses = data?.items ?? []
-  const total = data?.total ?? 0
+  const total = data?.total ?? analyses.length
+
+  const stats = useMemo(() => {
+    if (analyses.length === 0) return { totalAnalyzed: 0, avgScore: 0, ghostJobRate: 0, worthApplyingCount: 0 }
+    const avgScore = Math.round(analyses.reduce((sum, a) => sum + a.score, 0) / analyses.length)
+    const ghostCount = analyses.filter(a => a.score < 50).length
+    const worthCount = analyses.filter(a => a.score >= 80).length
+    return {
+      totalAnalyzed: total,
+      avgScore,
+      ghostJobRate: ghostCount / analyses.length,
+      worthApplyingCount: worthCount,
+    }
+  }, [analyses, total])
 
   return (
     <div className="min-h-screen">
@@ -37,7 +49,10 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <button className="btn-ghost text-sm">
+            <button
+              className="btn-ghost text-sm"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['history'] })}
+            >
               <RefreshCw className="w-4 h-4" />
               Refresh
             </button>

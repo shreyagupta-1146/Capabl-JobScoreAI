@@ -8,20 +8,26 @@ import { FileDropzone } from '@/components/analysis/FileDropzone'
 import { Recommendation } from '@/components/analysis/Recommendation'
 import { SimilarRoles } from '@/components/analysis/SimilarRoles'
 import { AnalysisActions } from '@/components/analysis/AnalysisActions'
+import { AIResumeMatch } from '@/components/analysis/AIResumeMatch'
+import { AICoach } from '@/components/analysis/AICoach'
 import { Confetti } from '@/components/ui/Confetti'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { Footer } from '@/components/layout/Footer'
 import { useJob } from '@/hooks/useJob'
+import { useResumeMatch } from '@/hooks/useResumeMatch'
+import { useAICoach } from '@/hooks/useAICoach'
 import { mockScoreLow } from '@/data/mockData'
 
 export default function AnalysisPage() {
   const { jobId } = useParams<{ jobId: string }>()
   const navigate = useNavigate()
 
-  // For the demo route, always show mock data immediately
   const isDemo = jobId === 'demo' || jobId === 'demo-upload'
   const { data: fetched, isLoading } = useJob(isDemo ? undefined : jobId)
   const result = isDemo ? mockScoreLow : fetched
+
+  const resumeMatch = useResumeMatch()
+  const coach = useAICoach()
 
   if (isLoading && !result) {
     return (
@@ -43,6 +49,27 @@ export default function AnalysisPage() {
       </div>
     )
   }
+
+  // Derive company + title from stored history or fallback
+  const company = (() => {
+    try {
+      const h = localStorage.getItem('jobscore_history')
+      if (!h) return 'this company'
+      const items = JSON.parse(h) as Array<{ id: string; company: string; jobTitle: string }>
+      const entry = items.find(i => i.id === jobId)
+      return entry?.company ?? 'this company'
+    } catch { return 'this company' }
+  })()
+
+  const jobTitle = (() => {
+    try {
+      const h = localStorage.getItem('jobscore_history')
+      if (!h) return 'Software Engineer'
+      const items = JSON.parse(h) as Array<{ id: string; company: string; jobTitle: string }>
+      const entry = items.find(i => i.id === jobId)
+      return entry?.jobTitle ?? 'Software Engineer'
+    } catch { return 'Software Engineer' }
+  })()
 
   return (
     <>
@@ -76,28 +103,47 @@ export default function AnalysisPage() {
           {/* Signal breakdown */}
           <SignalBreakdown signals={result.signals} />
 
-          {/* File dropzone (Riya's feature) */}
+          {/* AI Coach — agentic reasoning panel */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
+            <AICoach
+              state={coach.state}
+              steps={coach.steps}
+              text={coach.text}
+              currentStep={coach.currentStep}
+              onRun={() => coach.run(result, company, jobTitle)}
+            />
+          </motion.div>
+
+          {/* Résumé upload → AI match */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="glass-card p-6"
+            transition={{ delay: 0.24 }}
+            className="glass-card p-6 space-y-4"
           >
-            <FileDropzone label="Upload your résumé or job description to cross-reference" />
+            <FileDropzone
+              label="Upload your résumé to get an AI match score"
+              onFileReady={file => resumeMatch.analyze(file, result)}
+            />
+            <AIResumeMatch
+              state={resumeMatch.state}
+              text={resumeMatch.text}
+              fileName={resumeMatch.state !== 'idle' ? 'résumé' : ''}
+            />
           </motion.div>
 
           {/* Recommendation */}
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
             <Recommendation band={result.band} verdict={result.verdict} redFlags={result.redFlags} />
           </motion.div>
 
           {/* Actions */}
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
             <AnalysisActions jobId={jobId ?? 'demo'} />
           </motion.div>
 
           {/* Similar roles */}
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
             <SimilarRoles roles={result.similar} />
           </motion.div>
         </div>

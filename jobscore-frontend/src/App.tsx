@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom'
 import { Navbar } from '@/components/layout/Navbar'
 import { ToastProvider } from '@/components/ui/Toast'
 import { SkeletonCard } from '@/components/ui/Skeleton'
+import { AuthContext, useAuthProvider } from '@/hooks/useAuth'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 
 const LandingPage = lazy(() => import('@/routes/LandingPage'))
 const AnalysisPage = lazy(() => import('@/routes/AnalysisPage'))
@@ -19,7 +21,10 @@ function PageLoader() {
 }
 
 export default function App() {
+  const auth = useAuthProvider()
   return (
+    <ErrorBoundary>
+    <AuthContext.Provider value={auth}>
     <ToastProvider>
       <Navbar />
       <Suspense fallback={<PageLoader />}>
@@ -31,5 +36,7 @@ export default function App() {
         </Routes>
       </Suspense>
     </ToastProvider>
+    </AuthContext.Provider>
+    </ErrorBoundary>
   )
 }

@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react'
 import { USE_MOCK } from '@/lib/api'
-import { mockScoreLow, mockScoreHigh } from '@/data/mockData'
+import { generateScoreResult } from '@/lib/mockScoreGenerator'
+import { addToHistory, saveResult } from '@/lib/storage'
+import { queryClient } from '@/lib/queryClient'
 import type { ScoreResult } from '@/types/domain'
 
 export type ScoringState = 'idle' | 'loading' | 'done' | 'error'
@@ -18,19 +20,35 @@ export function useScoreJob() {
     setProgress(0)
 
     if (USE_MOCK) {
-      // Simulate progressive loading
       for (let p = 10; p <= 90; p += 15) {
         await new Promise(r => setTimeout(r, 200))
         setProgress(p)
       }
       await new Promise(r => setTimeout(r, 300))
       setProgress(100)
+
+      const generated = generateScoreResult(jobUrl)
       const mockId = 'mock-' + Date.now()
-      const mockResult = jobUrl.toLowerCase().includes('linear') || jobUrl.toLowerCase().includes('vercel')
-        ? mockScoreHigh
-        : mockScoreLow
-      setResult(mockResult)
+
+      setResult(generated)
       setJobId(mockId)
+      saveResult(mockId, generated)
+
+      addToHistory({
+        id: mockId,
+        jobTitle: generated.jobTitle,
+        company: generated.company,
+        source: generated.source as import('@/types/domain').JobSource,
+        score: generated.score,
+        band: generated.band,
+        daysOpen: Number(generated.quickStats.find(s => s.label === 'Days Open')?.value.replace('d', '') ?? 30),
+        redFlags: generated.redFlags.length,
+        status: 'scored',
+        analyzedAt: new Date().toISOString(),
+        url: jobUrl,
+      })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
+
       setState('done')
       return mockId
     }

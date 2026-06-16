@@ -14,7 +14,12 @@ const ACCEPTED = {
 
 type UploadState = 'idle' | 'uploading' | 'done' | 'error'
 
-export function FileDropzone({ label = 'Upload your résumé or job description' }: { label?: string }) {
+export interface FileDropzoneProps {
+  label?: string
+  onFileReady?: (file: File) => void
+}
+
+export function FileDropzone({ label = 'Upload your résumé or job description', onFileReady }: FileDropzoneProps) {
   const [state, setState] = useState<UploadState>('idle')
   const [file, setFile] = useState<File | null>(null)
   const toast = useToast()
@@ -31,7 +36,8 @@ export function FileDropzone({ label = 'Upload your résumé or job description'
     await new Promise(r => setTimeout(r, 1200))
     setState('done')
     toast.success('File uploaded securely — encrypted at rest')
-  }, [toast])
+    onFileReady?.(f)
+  }, [toast, onFileReady])
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDrop,
